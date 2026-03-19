@@ -1,0 +1,19 @@
+# Fly.io deployment configuration for Proova Worker
+app = "proova-worker"
+primary_region = "nrt"
+
+[build]
+  dockerfile = "Dockerfile"
+  target = "worker"
+
+[env]
+  NODE_ENV = "production"
+  LOG_LEVEL = "info"
+
+# Worker는 HTTP 서비스 아님 — 프로세스 기반
+[processes]
+  worker = "node packages/core/dist/workers/verificationWorker.js"
+
+[[vm]]
+  size = "shared-cpu-1x"
+  memory = "1gb"

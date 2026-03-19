@@ -1,0 +1,85 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum Category {
+  MATH
+  RESEARCH
+  COLD_CASE
+}
+
+enum Verdict {
+  VERIFIED
+  PROGRESS
+  INCONCLUSIVE
+  REJECTED
+}
+
+enum VerificationStatus {
+  PENDING
+  L1_PROCESSING
+  L2_PROCESSING
+  L3_REVIEW
+  COMPLETED
+  FAILED
+}
+
+model VerificationRequest {
+  id            String             @id @default(cuid())
+  missionId     String
+  submissionId  String
+  category      Category
+  status        VerificationStatus @default(PENDING)
+  reportHash    String
+  proofData     Json?
+  currentLayer  Int                @default(1)
+  verdict       Verdict?
+  verdictReason String?
+  feeAmount     Decimal?           @db.Decimal(36, 18)
+  onchainTxHash String?
+  createdAt     DateTime           @default(now())
+  updatedAt     DateTime           @updatedAt
+  completedAt   DateTime?
+
+  layerResults  LayerResult[]
+  expertReviews ExpertReview[]
+
+  @@index([missionId])
+  @@index([submissionId])
+  @@index([status])
+  @@index([category])
+}
+
+model LayerResult {
+  id          String   @id @default(cuid())
+  requestId   String
+  layer       Int
+  result      Json
+  passed      Boolean?
+  processedAt DateTime @default(now())
+
+  request VerificationRequest @relation(fields: [requestId], references: [id], onDelete: Cascade)
+
+  @@index([requestId])
+  @@index([layer])
+}
+
+model ExpertReview {
+  id              String   @id @default(cuid())
+  requestId       String
+  reviewerAddress String
+  verdict         Verdict
+  reasoning       String
+  confidence      Int
+  submittedAt     DateTime @default(now())
+
+  request VerificationRequest @relation(fields: [requestId], references: [id], onDelete: Cascade)
+
+  @@index([requestId])
+  @@index([reviewerAddress])
+}
